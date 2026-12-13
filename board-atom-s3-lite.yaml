@@ -1,0 +1,14 @@
+substitutions:
+  sda_pin: GPIO2
+  scl_pin: GPIO1
+  led_pin: GPIO35
+  led_chipset: WS2812
+  button_pin: GPIO41
+
+esp32:
+  board: esp32-s3-devkitc-1
+  variant: esp32s3
+  flash_size: 8MB
+  cpu_frequency: 80MHz
+  framework:
+    type: esp-idf

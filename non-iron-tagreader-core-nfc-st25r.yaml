@@ -1,0 +1,43 @@
+packages:
+  diagnostics: !include reader-common.yaml
+
+external_components:
+  - source:
+      type: git
+      url: https://github.com/JohnMcLear/esphome_st25r
+      ref: 1bebfd9fc16f5b2974dc0b0b4ba14edf1f3051a9
+    refresh: never
+    components: [st25r, st25r_i2c]
+
+st25r_i2c:
+- id: nfc_board
+  i2c_id: bus_i2c
+  address: 0x50
+  update_interval: 350ms
+  miss_threshold: 3
+  aat_enabled: false
+  status:
+    name: "NFC Reader Health"
+    entity_category: DIAGNOSTIC
+    device_class: connectivity
+  field_strength:
+    name: "NFC Field Strength"
+    entity_category: DIAGNOSTIC
+    unit_of_measurement: "%"
+    accuracy_decimals: 1
+    filters:
+      - multiply: 0.392156862745 # raw amplitude 0..255
+  on_tag_removed:
+    - script.execute:
+        id: handle_on_tag_removed
+        uid: !lambda return x;
+  on_tag:
+    - script.execute:
+        id: handle_on_tag
+        uid: !lambda return x;
+
+# Removal callbacks run before the driver erases the UID. Read the final
+# set in the main loop so removing one tag leaves the others present.
+binary_sensor:
+  - id: !extend is_tag
+    lambda: return id(nfc_board).is_tag_present();

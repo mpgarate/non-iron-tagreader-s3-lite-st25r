@@ -1,0 +1,17 @@
+esp32_ble:
+  name: nonIronTagRdr
+esp32_improv:
+  authorizer: toggle
+
+ota:
+  - platform: esphome
+  - platform: http_request
+    id: ota_http_request
+
+http_request:
+
+update:
+  - platform: http_request
+    name: None
+    id: update_http_request
+    source: ${manifest_url}

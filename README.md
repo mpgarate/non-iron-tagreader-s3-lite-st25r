@@ -35,11 +35,57 @@ Snap‑together hardware and simple self‑updating firmware make it perfect for
 
 # Firmware
 
-- [non-iron-tagreader-atom-lite.yaml](https://github.com/luka6000/non-iron-tagreader/blob/main/non-iron-tagreader-atom-lite.yaml) simple NFC tag reader with passive BLE proxy
+Connect one reader to the four-pin Grove port. Select the **board and reader** before flashing. The original enclosure and shopping list cover the ATOM Lite and RFID unit. Check fit before printing for other combinations.
 
-# Installation
+| Controller | Processor and flash | Grove SDA / SCL | GRB LED | Active-low button |
+|---|---|---|---|---|
+| [ATOM Lite](https://docs.m5stack.com/en/core/ATOM%20Lite) | ESP32-PICO-D4, 4 MB | GPIO26 / GPIO32 | SK6812 on GPIO27 | GPIO39 |
+| [ATOM S3 Lite](https://docs.m5stack.com/en/core/AtomS3%20Lite) | ESP32-S3FN8, 8 MB | GPIO2 / GPIO1 | WS2812C on GPIO35 | GPIO41 |
 
-Please visit [github page](https://luka6000.github.io/non-iron-tagreader/#installation) for this project to do a browser based installation powered by [ESP Web Tools](https://esphome.github.io/esp-web-tools/)
+See the [S3 Lite pin map](https://m5stack-doc.oss-cn-shenzhen.aliyuncs.com/471/C124_PinMap_01.jpg) and [M5Stack button handling](https://github.com/m5stack/M5Unified/blob/master/src/M5Unified.inl). Both builds use ESP-IDF at 80 MHz and one RGB LED. ESPHome uses WS2812 timing for the WS2812C.
+
+## Build and install
+
+Use ESPHome with [the factory configuration](non-iron-tagreader.factory.yaml). Choose one value per selector.
+
+| Selector | Default | Alternative |
+|---|---|---|
+| `controller` | `atom-lite` | `atom-s3-lite` |
+| `reader` | `rc522` (RFID, 0x28) | `st25r` ([NFC Universal ST25R3916](https://docs.m5stack.com/en/unit/Unit_NFC), 0x50) |
+
+For example, from the repository root, validate and flash an ATOM S3 Lite with the NFC Universal Unit over USB.
+
+```sh
+esphome -s controller atom-s3-lite -s reader st25r config non-iron-tagreader.factory.yaml
+esphome -s controller atom-s3-lite -s reader st25r run non-iron-tagreader.factory.yaml
+```
+
+Omit both overrides for the original hardware. Authorize Bluetooth provisioning with the front button. The original pair retains upstream updates and dashboard import. Other pairs automatically select their own release manifest from this fork once published. They omit upstream dashboard import because it would revert to the default hardware. Use the local configuration below for ESPHome management.
+
+## Customize
+
+Save this example alongside the packages and set the Wi-Fi secrets in `secrets.yaml`. The original package filename remains compatible with existing includes. Both selectors are optional.
+
+```yaml
+substitutions:
+  controller: atom-s3-lite
+  reader: st25r
+  name: hall-reader
+  friendly_name: Hall Reader
+
+packages:
+  core: !include non-iron-tagreader-atom-lite.yaml
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+```
+
+## Reader behavior and checks
+
+Both readers use 100 kHz I²C, a 13 ms timeout and 350 ms polling. Only ST25R builds fetch the [pinned driver](https://github.com/JohnMcLear/esphome_st25r/tree/1bebfd9fc16f5b2974dc0b0b4ba14edf1f3051a9). Following [modem7's integration](https://github.com/modem7/non-iron-tagreader-st25r), automatic antenna tuning is off. The driver tracks UIDs and reports removal after three missed scans. NFC Reader Health reports connectivity. NFC Field Strength shows the raw amplitude as a percentage of the 8-bit range, without distance or voltage calibration.
+
+In Home Assistant allow the ESPHome device to perform actions. Hold a tag in place and check for one native tag scan and one `tagScanned` action. Remove it and check for `tagRemoved` with the same UID, then rescan. Check the =Tag= sensor, Status, LED feedback and Action entity. The `esphome.tagreader` event keeps `magic`, `action` and `uid`. Button actions use an empty UID. Test `clickSingle`, `clickDouble`, `clickTriple`, `clickLong` and `clickHold` (click then hold), passive Bluetooth proxy and OTA on each pair.
 
 # How to use it
 - Discover your new TagReader with Home Assistant mobile app

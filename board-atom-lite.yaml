@@ -1,0 +1,14 @@
+substitutions:
+  sda_pin: GPIO26
+  scl_pin: GPIO32
+  led_pin: GPIO27
+  led_chipset: SK6812
+  button_pin: GPIO39
+
+esp32:
+  board: m5stack-atom
+  variant: esp32
+  flash_size: 4MB
+  cpu_frequency: 80MHz
+  framework:
+    type: esp-idf

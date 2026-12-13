@@ -4,34 +4,65 @@ on:
   pull_request:
     paths:
       - '*.yaml'
-      - '.github/workflows/ci.yml'
+      - '.github/workflows/*.yml'
   schedule:
     - cron: '0 9 1,11,21 * *'
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        required: true
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
-  ci:
-    name: Building ${{ matrix.file }} / ${{ matrix.esphome-version }}
+  build:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       max-parallel: 3
       matrix:
-        file:
-          - non-iron-tagreader
-
-        esphome-version:
-          - stable
-          # - beta
-          # - dev
+        controller: [atom-lite, atom-s3-lite]
+        reader: [rc522, st25r]
     steps:
-      - name: Checkout source code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-      - name: ESPHome ${{ matrix.esphome-version }} Factory
-        uses: esphome/build-action@6b9d3f593d626a2f0d2c17daebf0a97957d67425  # v8.0.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # build-action accepts a filename but no CLI substitutions.
+      - name: Select hardware in this job's checkout
+        env:
+          VERSION: ${{ inputs.version || 'dev' }}
+        run: |
+          [[ "$VERSION" =~ ^[a-zA-Z0-9][a-zA-Z0-9._+-]*$ ]] || exit 1
+          sed -i -e 's/^  controller:.*/  controller: ${{ matrix.controller }}/' \
+                 -e 's/^  reader:.*/  reader: ${{ matrix.reader }}/' \
+                 -e "s/version: dev/version: '$VERSION'/" non-iron-tagreader.factory.yaml
+      - name: Build firmware
+        id: firmware
+        uses: esphome/build-action@6b9d3f593d626a2f0d2c17daebf0a97957d67425 # v8.0.0
         with:
-          yaml-file: ${{ matrix.file }}.factory.yaml
-          version: ${{ matrix.esphome-version }}
+          yaml-file: non-iron-tagreader.factory.yaml
+          version: "2026.11.3"
+          complete-manifest: true
+          release-summary: ${{ github.event.release.body }}
+          release-url: ${{ github.event.release.html_url }}
+      - name: Arrange versioned release files
+        if: inputs.version != ''
+        id: artifact
+        env:
+          PAIR: ${{ matrix.controller }}-${{ matrix.reader }}
+          VERSION: ${{ inputs.version }}
+          SOURCE: ${{ steps.firmware.outputs.name }}
+        run: |
+          name="non-iron-tagreader-$PAIR-firmware"
+          if [[ "$PAIR" == atom-lite-rc522 ]]; then
+            name=non-iron-tagreader-firmware
+          fi
+          mkdir -p "output/$name/$VERSION"
+          mv "$SOURCE"/* "output/$name/$VERSION/"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: inputs.version != ''
+        with:
+          name: ${{ steps.artifact.outputs.name }}
+          path: output

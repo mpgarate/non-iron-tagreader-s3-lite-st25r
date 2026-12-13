@@ -1,0 +1,208 @@
+esphome:
+  # hello world
+  on_boot:
+    priority: -100
+    then:
+    - light.turn_on:
+        id: led1
+        effect: HelloWorld
+    - delay: 1000ms
+    - light.turn_off: led1
+    - wait_until:
+        condition:
+          api.connected:
+        timeout: 20s
+    - text_sensor.template.publish:
+        id: status
+        state: "Ready"
+
+logger:
+  baud_rate: 0
+  # level: VERBOSE
+  # level: DEBUG
+  level: WARN
+  logs:
+    light: WARN
+
+i2c:
+  id: bus_i2c
+  sda: ${sda_pin}
+  scl: ${scl_pin}
+  scan: True
+  frequency: 100kHz
+  timeout: 13ms
+
+esp32_ble_tracker:
+  scan_parameters:
+    active: false
+bluetooth_proxy:
+  active: false
+
+light:
+  - platform: esp32_rmt_led_strip
+    id: led1
+    pin: ${led_pin}
+    chipset: ${led_chipset}
+    num_leds: 1
+    rgb_order: grb
+    restore_mode: ALWAYS_OFF
+    default_transition_length: 0s
+    flash_transition_length: 0s
+    effects:
+      - strobe:
+          name: HelloWorld
+          colors:
+            - state: true
+              brightness: 100%
+              red: 100%
+              green: 0%
+              blue: 0%
+              duration: 250ms
+            - state: true
+              brightness: 100%
+              red: 0%
+              green: 100%
+              blue: 0%
+              duration: 250ms
+            - state: true
+              brightness: 100%
+              red: 0%
+              green: 0%
+              blue: 100%
+              duration: 250ms
+            - state: true
+              brightness: 100%
+              red: 100%
+              green: 100%
+              blue: 100%
+              duration: 250ms
+
+binary_sensor:
+  - platform: gpio
+    id: toggle
+    pin:
+      number: ${button_pin}
+      inverted: true
+    on_multi_click:
+    - timing:
+        - ON for at most 1s
+        - OFF for at most 0.25s
+        - ON for at most 1s
+        - OFF for at most 0.25s
+        - ON for at most 1s
+      then:
+        - script.execute: led_blink
+        - text_sensor.template.publish:
+            id: status
+            state: "clickTriple"
+        - script.execute:
+            id: tagreader_event
+            action: "clickTriple"
+            uid: ""
+    - timing:
+        - ON for at most 1s
+        - OFF for at most 0.25s
+        - ON for at most 1s
+        - OFF for at least 0.25s
+      then:
+        - script.execute: led_blink
+        - text_sensor.template.publish:
+            id: status
+            state: "clickDouble"
+        - script.execute:
+            id: tagreader_event
+            action: "clickDouble"
+            uid: ""
+    - timing:
+        - ON for at most 1s
+        - OFF for at most 0.25s
+        - ON for at least 1.5s
+      then:
+        - script.execute: led_blink
+        - text_sensor.template.publish:
+            id: status
+            state: "clickHold"
+        - script.execute:
+            id: tagreader_event
+            action: "clickHold"
+            uid: ""
+    - timing:
+        - ON for 0.5s to 2s
+        - OFF for at least 50ms
+      then:
+        - script.execute: led_blink
+        - text_sensor.template.publish:
+            id: status
+            state: "clickLong"
+        - script.execute:
+            id: tagreader_event
+            action: "clickLong"
+            uid: ""
+    - timing:
+        - ON for at most 0.5s
+        - OFF for at least 260ms
+      then:
+        - script.execute: led_blink
+        - text_sensor.template.publish:
+            id: status
+            state: "clickSingle"
+        - script.execute:
+            id: tagreader_event
+            action: "clickSingle"
+            uid: ""
+
+script:
+  - id: led_blink
+    then:
+    - light.turn_off: led1
+    - light.turn_on:
+        id: led1
+        brightness: 30%
+        red: 100%
+        green: 100%
+        blue: 100%
+        flash_length: 50ms
+  - id: led_ok
+    then:
+    - light.turn_off: led1
+    - light.turn_on:
+        id: led1
+        brightness: 100%
+        red: 0%
+        green: 100%
+        blue: 0%
+        flash_length: 50ms
+    - delay: 100ms
+    - light.turn_on:
+        id: led1
+        brightness: 100%
+        red: 0%
+        green: 100%
+        blue: 0%
+        flash_length: 50ms
+  - id: led_success
+    then:
+    - light.turn_off: led1
+    - light.turn_on:
+        id: led1
+        brightness: 100%
+        red: 0%
+        green: 100%
+        blue: 0%
+        flash_length: 200ms
+    - delay: 250ms
+    - light.turn_on:
+        id: led1
+        brightness: 100%
+        red: 0%
+        green: 100%
+        blue: 0%
+        flash_length: 200ms
+    - delay: 250ms
+    - light.turn_on:
+        id: led1
+        brightness: 100%
+        red: 0%
+        green: 100%
+        blue: 0%
+        flash_length: 500ms

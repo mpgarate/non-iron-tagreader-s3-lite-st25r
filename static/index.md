@@ -40,7 +40,7 @@ Snap‑together hardware and simple self‑updating firmware make it perfect for
 
 # Firmware
 
-- [non-iron-tagreader-atom-lite.yaml](https://github.com/luka6000/non-iron-tagreader/blob/main/non-iron-tagreader-atom-lite.yaml) simple NFC tag reader with passive BLE proxy
+Select the controller and reader connected to its Grove port. All four versions include a passive Bluetooth proxy. [Hardware and configuration guide](https://github.com/mpgarate/non-iron-tagreader-s3-lite-st25r#firmware)
 
 # Installation
 
@@ -55,13 +55,13 @@ You can use the button below to install the pre-built firmware directly to your 
     line-height: 2em;
   }
 </style>
-<script type="module" src="https://unpkg.com/esp-web-tools@9/dist/web/install-button.js?module"></script>
+<script type="module" src="https://unpkg.com/esp-web-tools@9.4.3/dist/web/install-button.js?module"></script>
 <p>Select your version</p>
 <ul class="radios">
-  <li>
-    <label><input type="radio" name="type" value="non-iron-tagreader-firmware"><img width=600 src="https://shop.m5stack.com/cdn/shop/products/7_da00f974-6952-4ad6-9f08-beaab6c888d5_1200x1200.jpg" alt="Non-Iron TagReader Atom Lite">
-    </label>
-  </li>
+  <li><label><input type="radio" name="type" value="non-iron-tagreader-firmware"> ATOM Lite + RC522</label></li>
+  <li><label><input type="radio" name="type" value="non-iron-tagreader-atom-lite-st25r-firmware"> ATOM Lite + ST25R3916</label></li>
+  <li><label><input type="radio" name="type" value="non-iron-tagreader-atom-s3-lite-st25r-firmware"> ATOM S3 Lite + ST25R3916</label></li>
+  <li><label><input type="radio" name="type" value="non-iron-tagreader-atom-s3-lite-rc522-firmware"> ATOM S3 Lite + RC522</label></li>
 </ul>
 <p class="button-row" align="center">
   <esp-web-install-button class="invisible"></esp-web-install-button>

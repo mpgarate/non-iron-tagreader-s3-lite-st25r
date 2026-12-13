@@ -1,0 +1,66 @@
+binary_sensor:
+  - platform: template
+    name: "=Tag="
+    id: is_tag
+    device_class: vibration
+    entity_category: DIAGNOSTIC
+    disabled_by_default: False
+
+script:
+  - id: handle_on_tag_removed
+    parameters:
+      uid: string
+    then:
+      - text_sensor.template.publish:
+          id: status
+          state: "Tag removed"
+      - script.execute:
+          id: tagreader_event
+          action: "tagRemoved"
+          uid: !lambda 'return uid;'
+      - script.execute: led_blink
+
+  - id: handle_on_tag
+    parameters:
+      uid: string
+    then:
+      - text_sensor.template.publish:
+          id: status
+          state: !lambda 'return "Tag "+uid;'
+      - text_sensor.template.publish:
+          id: status
+          state: "UID tag"
+      - homeassistant.tag_scanned: !lambda |-
+          return uid;
+      - script.execute:
+          id: tagreader_event
+          action: "tagScanned"
+          uid: !lambda 'return uid;'
+      - script.execute: led_ok
+
+  - id: wait_input
+    then:
+      - delay: 3s
+      - text_sensor.template.publish:
+          id: status
+          state: "Waiting for input"
+
+text_sensor:
+  - platform: template
+    id: status
+    name: "Status"
+    icon: mdi:ladybug
+    entity_category: DIAGNOSTIC
+    on_value:
+      if:
+        condition:
+          lambda: 'return id(status).state != "Waiting for input";'
+        then:
+        - script.stop: wait_input
+        - script.execute: wait_input
+
+button:
+  - platform: restart
+    name: "Restart"
+    id: btn_restart
+    entity_category: DIAGNOSTIC
