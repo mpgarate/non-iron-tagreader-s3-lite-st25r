@@ -20,3 +20,4 @@ rc522_i2c:
     - script.execute:
         id: handle_on_tag
         uid: !lambda return x;
+        ndef_id: ""

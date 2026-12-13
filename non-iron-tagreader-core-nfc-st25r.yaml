@@ -1,6 +1,14 @@
 packages:
   diagnostics: !include reader-common.yaml
 
+substitutions:
+  tagreader_component_repository: https://github.com/mpgarate/non-iron-tagreader-s3-lite-st25r
+  tagreader_component_ref: main
+  tagreader_component_source:
+    type: git
+    url: ${tagreader_component_repository}
+    ref: ${tagreader_component_ref}
+
 external_components:
   - source:
       type: git
@@ -8,6 +16,16 @@ external_components:
       ref: 1bebfd9fc16f5b2974dc0b0b4ba14edf1f3051a9
     refresh: never
     components: [st25r, st25r_i2c]
+  - source: ${tagreader_component_source}
+    components: [tagreader_nfc]
+
+tagreader_nfc:
+  nfcc_id: nfc_board
+  on_tag:
+    - script.execute:
+        id: handle_on_tag
+        uid: !lambda return uid;
+        ndef_id: !lambda return ndef_id;
 
 st25r_i2c:
 - id: nfc_board
@@ -30,10 +48,6 @@ st25r_i2c:
   on_tag_removed:
     - script.execute:
         id: handle_on_tag_removed
-        uid: !lambda return x;
-  on_tag:
-    - script.execute:
-        id: handle_on_tag
         uid: !lambda return x;
 
 # Removal callbacks run before the driver erases the UID. Read the final

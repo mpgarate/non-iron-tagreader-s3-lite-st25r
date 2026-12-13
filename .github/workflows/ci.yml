@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - '*.yaml'
+      - 'components/**'
+      - 'tests/**'
       - '.github/workflows/*.yml'
   schedule:
     - cron: '0 9 1,11,21 * *'
@@ -28,12 +30,19 @@ jobs:
         reader: [rc522, st25r]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Test Home Assistant tag resolution
+        run: |
+          for test in tests/*_test.cpp; do
+            g++ -std=c++17 -Wall -Wextra -Werror -Itests/stubs "$test" -o /tmp/tagreader_test
+            /tmp/tagreader_test
+          done
       # build-action accepts a filename but no CLI substitutions.
       - name: Select hardware in this job's checkout
         env:
           VERSION: ${{ inputs.version || 'dev' }}
         run: |
           [[ "$VERSION" =~ ^[a-zA-Z0-9][a-zA-Z0-9._+-]*$ ]] || exit 1
+          sed -i '/^substitutions:/a\  tagreader_component_source: components' non-iron-tagreader.factory.yaml
           sed -i -e 's/^  controller:.*/  controller: ${{ matrix.controller }}/' \
                  -e 's/^  reader:.*/  reader: ${{ matrix.reader }}/' \
                  -e "s/version: dev/version: '$VERSION'/" non-iron-tagreader.factory.yaml

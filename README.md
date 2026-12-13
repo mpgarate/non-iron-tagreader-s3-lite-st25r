@@ -83,7 +83,11 @@ wifi:
 
 ## Reader behavior and checks
 
-Both readers use 100 kHz I²C, a 13 ms timeout and 350 ms polling. Only ST25R builds fetch the [pinned driver](https://github.com/JohnMcLear/esphome_st25r/tree/1bebfd9fc16f5b2974dc0b0b4ba14edf1f3051a9). Following [modem7's integration](https://github.com/modem7/non-iron-tagreader-st25r), automatic antenna tuning is off. The driver tracks UIDs and reports removal after three missed scans. NFC Reader Health reports connectivity. NFC Field Strength shows the raw amplitude as a percentage of the 8-bit range, without distance or voltage calibration.
+Both readers use 100 kHz I²C, a 13 ms timeout and 350 ms polling. The ST25R uses a [pinned driver](https://github.com/JohnMcLear/esphome_st25r/tree/1bebfd9fc16f5b2974dc0b0b4ba14edf1f3051a9) with automatic antenna tuning off, following [modem7's integration](https://github.com/modem7/non-iron-tagreader-st25r). It reports removal after three missed scans. NFC Reader Health shows connectivity. NFC Field Strength shows raw amplitude as a percentage of full scale.
+
+ST25R sends Home Assistant the first valid ID from a Home Assistant NDEF URL, decoding percent escapes. It falls back to the physical UID. RC522 and custom events always use the UID.
+
+ST25R builds fetch `tagreader_nfc` from this repository’s `main` branch. Set `tagreader_component_repository` and `tagreader_component_ref` to use a fork or pin a commit. For local builds, add `tagreader_component_source: components` under `substitutions`.
 
 In Home Assistant allow the ESPHome device to perform actions. Hold a tag in place and check for one native tag scan and one `tagScanned` action. Remove it and check for `tagRemoved` with the same UID, then rescan. Check the =Tag= sensor, Status, LED feedback and Action entity. The `esphome.tagreader` event keeps `magic`, `action` and `uid`. Button actions use an empty UID. Test `clickSingle`, `clickDouble`, `clickTriple`, `clickLong` and `clickHold` (click then hold), passive Bluetooth proxy and OTA on each pair.
 

@@ -23,15 +23,15 @@ script:
   - id: handle_on_tag
     parameters:
       uid: string
+      ndef_id: string
     then:
       - text_sensor.template.publish:
           id: status
           state: !lambda 'return "Tag "+uid;'
       - text_sensor.template.publish:
           id: status
-          state: "UID tag"
-      - homeassistant.tag_scanned: !lambda |-
-          return uid;
+          state: !lambda 'return ndef_id.empty() ? "UID tag" : "NDEF tag";'
+      - homeassistant.tag_scanned: !lambda 'return ndef_id.empty() ? uid : ndef_id;'
       - script.execute:
           id: tagreader_event
           action: "tagScanned"
